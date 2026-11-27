@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="110" fill="#0D1E36"/>
+  <circle cx="256" cy="256" r="205" fill="none" stroke="#D4AF37" stroke-width="14"/>
+  <text x="256" y="235" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="135" fill="#D4AF37">11</text>
+  <text x="256" y="315" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="44" fill="#FFFFFF" letter-spacing="4">BROTHERS</text>
+  <text x="256" y="365" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="24" fill="#E5C158" letter-spacing="3">CRICKET CLUB</text>
+</svg>

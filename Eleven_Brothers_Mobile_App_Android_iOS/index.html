@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0D1E36" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Eleven Brothers Mobile App</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --navy: #0D1E36;
+      --navy-light: #162E52;
+      --gold: #D4AF37;
+      --gold-light: #E5C158;
+      --bg: #F1F5F9;
+      --card: #FFFFFF;
+      --text: #1E293B;
+      --muted: #64748B;
+      --green: #15803D;
+      --red: #B91C1C;
+      --border: #E2E8F0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 84px; }
+
+    /* Top App Bar */
+    .app-header {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
+      color: #fff;
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .app-title h1 { font-size: 16px; font-weight: 800; color: var(--gold-light); letter-spacing: 0.4px; }
+    .app-title p { font-size: 11px; color: #CBD5E1; margin-top: 2px; }
+    .excel-btn {
+      background: var(--gold);
+      color: var(--navy);
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    }
+    .excel-btn:active { transform: scale(0.96); }
+
+    /* Pages */
+    .page { display: none; padding: 14px; max-width: 680px; margin: 0 auto; animation: fadeIn 0.18s ease; }
+    .page.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* KPI Grid */
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .kpi-card {
+      border-radius: 14px;
+      padding: 14px;
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(13,30,54,0.12);
+    }
+    .kpi-card.navy { background: var(--navy); }
+    .kpi-card.green { background: #14532D; }
+    .kpi-card.blue { background: #1E3A8A; }
+    .kpi-card.amber { background: #78350F; }
+    .kpi-label { font-size: 10px; font-weight: 700; text-transform: uppercase; opacity: 0.85; letter-spacing: 0.5px; }
+    .kpi-val { font-size: 18px; font-weight: 800; margin-top: 6px; color: var(--gold-light); }
+    .kpi-card.green .kpi-val, .kpi-card.blue .kpi-val { color: #fff; }
+
+    /* Cards & Forms */
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 15px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      border: 1px solid var(--border);
+    }
+    .card-title { font-size: 14px; font-weight: 800; color: var(--navy); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--gold); padding-bottom: 6px; }
+    .form-group { margin-bottom: 10px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    label { display: block; font-size: 11.5px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 11px;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 9px;
+      font-size: 14px;
+      background: #F8FAFC;
+      color: var(--text);
+    }
+    input:focus, select:focus { outline: none; border-color: var(--navy); background: #fff; }
+    .btn-primary {
+      width: 100%;
+      background: var(--navy);
+      color: var(--gold-light);
+      border: none;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-secondary {
+      background: #E2E8F0;
+      color: var(--navy);
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Record List Items */
+    .record-item {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--navy);
+      border-radius: 10px;
+      padding: 11px 12px;
+      margin-bottom: 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .record-item.income { border-left-color: var(--green); }
+    .record-item.expense { border-left-color: var(--red); }
+    .rec-main { flex: 1; }
+    .rec-title { font-size: 13.5px; font-weight: 800; color: var(--navy); }
+    .rec-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: #E2E8F0;
+      color: var(--navy);
+      margin-right: 4px;
+    }
+    .badge.gold { background: #FEF3C7; color: #92400E; }
+    .badge.green { background: #DCFCE7; color: #166534; }
+    .badge.red { background: #FEE2E2; color: #991B1B; }
+    .del-btn {
+      background: #FEE2E2;
+      color: var(--red);
+      border: none;
+      border-radius: 7px;
+      padding: 6px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Bottom Mobile Navigation Bar */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--navy);
+      display: flex;
+      justify-content: space-around;
+      padding: 6px 2px 8px;
+      box-shadow: 0 -2px 12px rgba(0,0,0,0.25);
+      z-index: 200;
+      overflow-x: auto;
+    }
+    .nav-item {
+      background: none;
+      border: none;
+      color: #94A3B8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 4px 6px;
+      cursor: pointer;
+      min-width: 52px;
+    }
+    .nav-item span.ico { font-size: 17px; margin-bottom: 2px; }
+    .nav-item.active { color: var(--gold-light); }
+
+    /* Sub-tabs inside More/Kit */
+    .sub-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+    .sub-tab { flex: 1; padding: 9px; border-radius: 9px; border: 1px solid #CBD5E1; background: #fff; font-weight: 700; font-size: 12px; color: var(--navy); cursor: pointer; }
+    .sub-tab.active { background: var(--navy); color: var(--gold-light); border-color: var(--navy); }
+    .empty-msg { text-align: center; color: var(--muted); font-size: 12.5px; padding: 18px 0; }
+  </style>
+</head>
+<body>
+
+  <!-- TOP APP BAR -->
+  <header class="app-header">
+    <div class="app-title">
+      <h1>ELEVEN BROTHERS</h1>
+      <p>Softball Cricket Team Manager</p>
+    </div>
+    <button class="excel-btn" onclick="exportToExcel()">
+      <span>📊</span> Export Excel
+    </button>
+  </header>
+
+  <!-- PAGE 0: DASHBOARD -->
+  <section id="page-dash" class="page active">
+    <div class="kpi-grid">
+      <div class="kpi-card navy">
+        <div class="kpi-label">Active Squad / ක්‍රීඩකයන්</div>
+        <div class="kpi-val" id="kpi-players">0 Players</div>
+      </div>
+      <div class="kpi-card green">
+        <div class="kpi-label">Fund Balance / ඉතිරි මුදල</div>
+        <div class="kpi-val" id="kpi-balance">Rs. 0</div>
+      </div>
+      <div class="kpi-card blue">
+        <div class="kpi-label">Matches / තරඟ ජයග්‍රහණ</div>
+        <div class="kpi-val" id="kpi-matches">0 Won / 0</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">MVP Leader / වසරේ වීරයා</div>
+        <div class="kpi-val" id="kpi-mvp">-</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📲 Mobile App & Excel Sync</div>
+      <p style="font-size:12.5px; color:#334155; line-height:1.55; margin-bottom:10px;">
+        පිටියේ සිටින විට පවා ඔබේ දුරකථනයෙන් ක්‍රීඩකයන්ගේ දත්ත, පැමිණීම, මුදල් ගනුදෙනු සහ තරඟ ලකුණු ඇතුළත් කරන්න.
+        ඉහළ ඇති <b>"Export Excel"</b> බොත්තම එබූ විට සියලුම Sheets සහිත සම්පූර්ණ <b>.xlsx Excel</b> ගොනුව දුරකථනයට Download වේ.
+      </p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn-secondary" onclick="backupJSON()">💾 Backup Data (JSON)</button>
+        <button class="btn-secondary" onclick="document.getElementById('restore-file').click()">📂 Restore Backup</button>
+        <input type="file" id="restore-file" accept=".json" style="display:none" onchange="restoreJSON(event)" />
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🏆 Top MVP Leaderboard</div>
+      <div id="dash-mvp-list"><div class="empty-msg">No player stats recorded yet.</div></div>
+    </div>
+  </section>
+
+  <!-- PAGE 1: SQUAD ROSTER -->
+  <section id="page-players" class="page">
+    <div class="card">
+      <div class="card-title">➕ Register Player / ක්‍රීඩකයෙකු එක් කරන්න</div>
+      <div class="form-group">
+        <label>Full Name (සම්පූර්ණ නම) *</label>
+        <input type="text" id="p-name" placeholder="e.g. Kasun Perera" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Jersey Name</label>
+          <input type="text" id="p-jname" placeholder="e.g. PERERA" />
+        </div>
+        <div class="form-group">
+          <label>Jersey #</label>
+          <input type="number" id="p-jnum" placeholder="e.g. 07" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Jersey Size</label>
+          <select id="p-size"><option>S</option><option>M</option><option selected>L</option><option>XL</option><option>XXL</option></select>
+        </div>
+        <div class="form-group">
+          <label>Blood Group</label>
+          <select id="p-blood"><option>O+</option><option>O-</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Playing Role</label>
+          <select id="p-role">
+            <option>Batting All-Rounder</option>
+            <option>Bowling All-Rounder</option>
+            <option>Batsman</option>
+            <option>Bowler</option>
+            <option>Wicket-Keeper</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="p-status"><option>Active</option><option>Injured</option><option>Reserve</option></select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>WhatsApp / Mobile</label>
+        <input type="tel" id="p-phone" placeholder="07X-XXXXXXX" />
+      </div>
+      <button class="btn-primary" onclick="addPlayer()">Save Player / සුරකින්න</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">👥 Squad Roster (<span id="count-players">0</span>)</div>
+      <div id="list-players"></div>
+    </div>
+  </section>
+
+  <!-- PAGE 2: ATTENDANCE -->
+  <section id="page-att" class="page">
+    <div class="card">
+      <div class="card-title">📋 Practice Attendance / පුහුණු පැමිණීම</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Date (දිනය)</label>
+          <input type="date" id="att-date" />
+        </div>
+        <div class="form-group">
+          <label>Session Type</label>
+          <select id="att-session">
+            <option>Fielding & Catching</option>
+            <option>Net Batting & Bowling</option>
+            <option>Practice Match</option>
+            <option>Fitness & Warm-up</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Select Player</label>
+          <select id="att-player"></select>
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="att-status">
+            <option>Present</option>
+            <option>Late</option>
+            <option>Absent (Informed)</option>
+            <option>Absent (Uninformed)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Remarks</label>
+        <input type="text" id="att-notes" placeholder="Optional notes..." />
+      </div>
+      <button class="btn-primary" onclick="addAttendance()">Save Attendance</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📅 Attendance Log (<span id="count-att">0</span>)</div>
+      <div id="list-att"></div>
+    </div>
+  </section>
+
+  <!-- PAGE 3: FINANCE -->
+  <section id="page-fin" class="page">
+    <div class="card">
+      <div class="card-title">💰 Add Income / Expense (මුදල් ගනුදෙනු)</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="fin-date" />
+        </div>
+        <div class="form-group">
+          <label>Type</label>
+          <select id="fin-type">
+            <option value="Income">Income (ආදායම්)</option>
+            <option value="Expense">Expense (වියදම්)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Description (විස්තරය) *</label>
+        <input type="text" id="fin-desc" placeholder="e.g. Monthly Member Fee / Softballs" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Category</label>
+          <select id="fin-cat">
+            <option>Member Fees</option>
+            <option>Sponsorship</option>
+            <option>Equipment (Bats/Balls)</option>
+            <option>Jerseys & Kit</option>
+            <option>Tournament Entry Fee</option>
+            <option>Ground Booking</option>
+            <option>Refreshments & First-Aid</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Amount (LKR) *</label>
+          <input type="number" id="fin-amount" placeholder="e.g. 2500" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Person / Sponsor Name</label>
+        <input type="text" id="fin-party" placeholder="Who paid or received?" />
+      </div>
+      <button class="btn-primary" onclick="addFinance()">Save Transaction</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📒 Treasury Ledger</div>
+      <div id="list-fin"></div>
+    </div>
+  </section>
+
+  <!-- PAGE 4: MATCHES & STATS -->
+  <section id="page-match" class="page">
+    <div class="sub-tabs">
+      <button class="sub-tab active" id="st-btn-match" onclick="switchSub('match')">🏏 Match Results</button>
+      <button class="sub-tab" id="st-btn-perf" onclick="switchSub('perf')">⭐ Player Stats & MVP</button>
+    </div>
+
+    <!-- Sub-view A: Matches -->
+    <div id="sub-match">
+      <div class="card">
+        <div class="card-title">🏏 Record Match Result</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" id="m-date" />
+          </div>
+          <div class="form-group">
+            <label>Result</label>
+            <select id="m-result"><option>Won</option><option>Lost</option><option>Tied</option><option>No Result</option></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Opponent Team *</label>
+          <input type="text" id="m-opp" placeholder="e.g. Royal Strikers CC" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Our Score</label>
+            <input type="text" id="m-our" placeholder="e.g. 88/3 (6 Ov)" />
+          </div>
+          <div class="form-group">
+            <label>Opponent Score</label>
+            <input type="text" id="m-oppsc" placeholder="e.g. 74/5 (6 Ov)" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Tournament / Ground & Man of Match</label>
+          <input type="text" id="m-notes" placeholder="e.g. Night Trophy - MOM: Kasun (34*)" />
+        </div>
+        <button class="btn-primary" onclick="addMatch()">Save Match Result</button>
+      </div>
+      <div class="card">
+        <div class="card-title">🏆 Match History (<span id="count-match">0</span>)</div>
+        <div id="list-match"></div>
+      </div>
+    </div>
+
+    <!-- Sub-view B: Player Performance -->
+    <div id="sub-perf" style="display:none;">
+      <div class="card">
+        <div class="card-title">⭐ Log Player Performance (Auto MVP)</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Player</label>
+            <select id="st-player"></select>
+          </div>
+          <div class="form-group">
+            <label>Opponent / Match</label>
+            <input type="text" id="st-match" placeholder="e.g. vs Strikers" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Runs Scored</label>
+            <input type="number" id="st-runs" value="0" />
+          </div>
+          <div class="form-group">
+            <label>Balls Faced</label>
+            <input type="number" id="st-balls" value="0" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Wickets Taken</label>
+            <input type="number" id="st-wkts" value="0" />
+          </div>
+          <div class="form-group">
+            <label>Overs Bowled</label>
+            <input type="number" step="0.1" id="st-overs" value="0" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Runs Conceded</label>
+            <input type="number" id="st-given" value="0" />
+          </div>
+          <div class="form-group">
+            <label>Catches / Run-Outs</label>
+            <input type="number" id="st-catches" value="0" />
+          </div>
+        </div>
+        <button class="btn-primary" onclick="addPerf()">Calculate & Save Stats</button>
+      </div>
+      <div class="card">
+        <div class="card-title">📊 Match Performances</div>
+        <div id="list-perf"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 5: KIT & INJURY LOG -->
+  <section id="page-kit" class="page">
+    <div class="sub-tabs">
+      <button class="sub-tab active" id="st-btn-kit" onclick="switchKitSub('kit')">🎒 Kit & Jerseys</button>
+      <button class="sub-tab" id="st-btn-inj" onclick="switchKitSub('inj')">🩹 Injury & First-Aid</button>
+    </div>
+
+    <div id="sub-kit">
+      <div class="card">
+        <div class="card-title">🎒 Issue Equipment / Jersey</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Item Name *</label>
+            <input type="text" id="k-item" placeholder="e.g. Team Bat #1 / Jersey #07" />
+          </div>
+          <div class="form-group">
+            <label>Qty</label>
+            <input type="number" id="k-qty" value="1" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Issued To (Player)</label>
+            <input type="text" id="k-to" placeholder="Player Name" />
+          </div>
+          <div class="form-group">
+            <label>Condition</label>
+            <select id="k-cond"><option>New</option><option>Good</option><option>Needs Repair</option><option>Damaged</option></select>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="addKit()">Save Kit Record</button>
+      </div>
+      <div class="card">
+        <div class="card-title">📦 Equipment Inventory</div>
+        <div id="list-kit"></div>
+      </div>
+    </div>
+
+    <div id="sub-inj" style="display:none;">
+      <div class="card">
+        <div class="card-title">🩹 Injury & First-Aid Log</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Player Name *</label>
+            <input type="text" id="i-player" placeholder="Player Name" />
+          </div>
+          <div class="form-group">
+            <label>Status</label>
+            <select id="i-status"><option>Recovering</option><option>Resting</option><option>Fit to Play</option></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Injury & First-Aid Provided</label>
+          <input type="text" id="i-desc" placeholder="e.g. Ankle sprain - Ice & Spray applied" />
+        </div>
+        <button class="btn-primary" onclick="addInjury()">Save Injury Log</button>
+      </div>
+      <div class="card">
+        <div class="card-title">🏥 Medical / Injury History</div>
+        <div id="list-inj"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="showPage('dash', this)"><span class="ico">🏠</span>Home</button>
+    <button class="nav-item" onclick="showPage('players', this)"><span class="ico">👥</span>Squad</button>
+    <button class="nav-item" onclick="showPage('att', this)"><span class="ico">📋</span>Attend</button>
+    <button class="nav-item" onclick="showPage('fin', this)"><span class="ico">💰</span>Funds</button>
+    <button class="nav-item" onclick="showPage('match', this)"><span class="ico">🏏</span>Matches</button>
+    <button class="nav-item" onclick="showPage('kit', this)"><span class="ico">🎒</span>Kit/Med</button>
+  </nav>
+
+<script>
+  const STORAGE_KEY = "eleven_brothers_mobile_db_v1";
+  let db = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+    players: [],
+    attendance: [],
+    finance: [],
+    matches: [],
+    perf: [],
+    kit: [],
+    injuries: []
+  };
+
+  function saveDB() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    renderAll();
+  }
+
+  function todayStr() {
+    return new Date().toISOString().split("T")[0];
+  }
+
+  // Initialize default dates
+  ["att-date", "fin-date", "m-date"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = todayStr();
+  });
+
+  function showPage(pageId, btn) {
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
+    document.getElementById("page-" + pageId).classList.add("active");
+    btn.classList.add("active");
+    window.scrollTo(0, 0);
+  }
+
+  function switchSub(tab) {
+    document.getElementById("sub-match").style.display = tab === "match" ? "block" : "none";
+    document.getElementById("sub-perf").style.display = tab === "perf" ? "block" : "none";
+    document.getElementById("st-btn-match").classList.toggle("active", tab === "match");
+    document.getElementById("st-btn-perf").classList.toggle("active", tab === "perf");
+  }
+
+  function switchKitSub(tab) {
+    document.getElementById("sub-kit").style.display = tab === "kit" ? "block" : "none";
+    document.getElementById("sub-inj").style.display = tab === "inj" ? "block" : "none";
+    document.getElementById("st-btn-kit").classList.toggle("active", tab === "kit");
+    document.getElementById("st-btn-inj").classList.toggle("active", tab === "inj");
+  }
+
+  function delItem(collection, idx) {
+    if (confirm("Delete this record?")) {
+      db[collection].splice(idx, 1);
+      saveDB();
+    }
+  }
+
+  // 1. Add Player
+  function addPlayer() {
+    const name = document.getElementById("p-name").value.trim();
+    if (!name) return alert("Please enter Player Name!");
+    db.players.push({
+      id: "EB-" + String(db.players.length + 1).padStart(2, "0"),
+      name,
+      jname: document.getElementById("p-jname").value.trim() || name.split(" ").pop().toUpperCase(),
+      jnum: document.getElementById("p-jnum").value.trim() || "-",
+      size: document.getElementById("p-size").value,
+      blood: document.getElementById("p-blood").value,
+      role: document.getElementById("p-role").value,
+      status: document.getElementById("p-status").value,
+      phone: document.getElementById("p-phone").value.trim()
+    });
+    document.getElementById("p-name").value = "";
+    document.getElementById("p-jname").value = "";
+    document.getElementById("p-jnum").value = "";
+    document.getElementById("p-phone").value = "";
+    saveDB();
+  }
+
+  // 2. Add Attendance
+  function addAttendance() {
+    const player = document.getElementById("att-player").value;
+    if (!player || player.startsWith("(")) return alert("Register players first!");
+    db.attendance.unshift({
+      date: document.getElementById("att-date").value,
+      session: document.getElementById("att-session").value,
+      player,
+      status: document.getElementById("att-status").value,
+      notes: document.getElementById("att-notes").value.trim()
+    });
+    document.getElementById("att-notes").value = "";
+    saveDB();
+  }
+
+  // 3. Add Finance
+  function addFinance() {
+    const desc = document.getElementById("fin-desc").value.trim();
+    const amt = parseFloat(document.getElementById("fin-amount").value);
+    if (!desc || isNaN(amt)) return alert("Enter description and valid amount!");
+    db.finance.unshift({
+      id: "TX-" + String(db.finance.length + 1).padStart(3, "0"),
+      date: document.getElementById("fin-date").value,
+      type: document.getElementById("fin-type").value,
+      desc,
+      cat: document.getElementById("fin-cat").value,
+      amount: amt,
+      party: document.getElementById("fin-party").value.trim()
+    });
+    document.getElementById("fin-desc").value = "";
+    document.getElementById("fin-amount").value = "";
+    document.getElementById("fin-party").value = "";
+    saveDB();
+  }
+
+  // 4. Add Match
+  function addMatch() {
+    const opp = document.getElementById("m-opp").value.trim();
+    if (!opp) return alert("Enter opponent team name!");
+    db.matches.unshift({
+      id: "M-" + String(db.matches.length + 1).padStart(2, "0"),
+      date: document.getElementById("m-date").value,
+      opp,
+      our: document.getElementById("m-our").value.trim(),
+      oppsc: document.getElementById("m-oppsc").value.trim(),
+      result: document.getElementById("m-result").value,
+      notes: document.getElementById("m-notes").value.trim()
+    });
+    ["m-opp", "m-our", "m-oppsc", "m-notes"].forEach(id => document.getElementById(id).value = "");
+    saveDB();
+  }
+
+  // 5. Add Player Perf
+  function addPerf() {
+    const player = document.getElementById("st-player").value;
+    if (!player || player.startsWith("(")) return alert("Register players first!");
+    const runs = parseInt(document.getElementById("st-runs").value) || 0;
+    const balls = parseInt(document.getElementById("st-balls").value) || 0;
+    const wkts = parseInt(document.getElementById("st-wkts").value) || 0;
+    const overs = parseFloat(document.getElementById("st-overs").value) || 0;
+    const given = parseInt(document.getElementById("st-given").value) || 0;
+    const catches = parseInt(document.getElementById("st-catches").value) || 0;
+
+    const sr = balls > 0 ? ((runs / balls) * 100).toFixed(1) : "0.0";
+    const econ = overs > 0 ? (given / overs).toFixed(2) : "0.00";
+    const mvp = runs + (wkts * 20) + (catches * 10);
+
+    db.perf.unshift({
+      date: todayStr(),
+      match: document.getElementById("st-match").value.trim() || "Match",
+      player, runs, balls, sr, wkts, overs, given, econ, catches, mvp
+    });
+    ["st-runs", "st-balls", "st-wkts", "st-overs", "st-given", "st-catches"].forEach(id => document.getElementById(id).value = "0");
+    saveDB();
+  }
+
+  // 6. Add Kit & Injury
+  function addKit() {
+    const item = document.getElementById("k-item").value.trim();
+    if (!item) return alert("Enter item name!");
+    db.kit.unshift({
+      item,
+      qty: document.getElementById("k-qty").value || 1,
+      to: document.getElementById("k-to").value.trim() || "Team Bag",
+      date: todayStr(),
+      cond: document.getElementById("k-cond").value
+    });
+    document.getElementById("k-item").value = "";
+    document.getElementById("k-to").value = "";
+    saveDB();
+  }
+
+  function addInjury() {
+    const player = document.getElementById("i-player").value.trim();
+    if (!player) return alert("Enter player name!");
+    db.injuries.unshift({
+      date: todayStr(),
+      player,
+      desc: document.getElementById("i-desc").value.trim(),
+      status: document.getElementById("i-status").value
+    });
+    document.getElementById("i-player").value = "";
+    document.getElementById("i-desc").value = "";
+    saveDB();
+  }
+
+  function renderAll() {
+    // Players
+    document.getElementById("count-players").innerText = db.players.length;
+    document.getElementById("list-players").innerHTML = db.players.length ? db.players.map((p, i) => `
+      <div class="record-item">
+        <div class="rec-main">
+          <div class="rec-title">${p.name} <span class="badge gold">#${p.jnum}</span> <span class="badge">${p.size}</span></div>
+          <div class="rec-sub">${p.role} • Blood: <b>${p.blood}</b> • ${p.phone || "No Phone"}</div>
+        </div>
+        <button class="del-btn" onclick="delItem('players', ${i})">Del</button>
+      </div>
+    `).join("") : '<div class="empty-msg">No players registered yet.</div>';
+
+    // Update Player Dropdowns
+    const opts = db.players.length
+      ? db.players.map(p => `<option value="${p.name}">${p.name} (#${p.jnum})</option>`).join("")
+      : '<option>(Register Players First)</option>';
+    document.getElementById("att-player").innerHTML = opts;
+    document.getElementById("st-player").innerHTML = opts;
+
+    // Attendance
+    document.getElementById("count-att").innerText = db.attendance.length;
+    document.getElementById("list-att").innerHTML = db.attendance.length ? db.attendance.map((a, i) => `
+      <div class="record-item">
+        <div class="rec-main">
+          <div class="rec-title">${a.player} <span class="badge ${a.status === 'Present' ? 'green' : 'gold'}">${a.status}</span></div>
+          <div class="rec-sub">${a.date} • ${a.session} ${a.notes ? "• " + a.notes : ""}</div>
+        </div>
+        <button class="del-btn" onclick="delItem('attendance', ${i})">Del</button>
+      </div>
+    `).join("") : '<div class="empty-msg">No attendance entries yet.</div>';
+
+    // Finance
+    let inc = 0, exp = 0;
+    db.finance.forEach(f => { if (f.type === "Income") inc += f.amount; else exp += f.amount; });
+    const bal = inc - exp;
+    document.getElementById("list-fin").innerHTML = db.finance.length ? db.finance.map((f, i) => `
+      <div class="record-item ${f.type.toLowerCase()}">
+        <div class="rec-main">
+          <div class="rec-title">${f.desc} <span class="badge ${f.type === 'Income' ? 'green' : 'red'}">${f.type === 'Income' ? '+' : '-'} Rs. ${f.amount.toLocaleString()}</span></div>
+          <div class="rec-sub">${f.date} • ${f.cat} ${f.party ? "• " + f.party : ""}</div>
+        </div>
+        <button class="del-btn" onclick="delItem('finance', ${i})">Del</button>
+      </div>
+    `).join("") : '<div class="empty-msg">No transactions recorded yet.</div>';
+
+    // Matches
+    document.getElementById("count-match").innerText = db.matches.length;
+    document.getElementById("list-match").innerHTML = db.matches.length ? db.matches.map((m, i) => `
+      <div class="record-item">
+        <div class="rec-main">
+          <div class="rec-title">vs ${m.opp} <span class="badge ${m.result === 'Won' ? 'green' : 'red'}">${m.result}</span></div>
+          <div class="rec-sub">${m.date} • Us: <b>${m.our || '-'}</b> | Opp: <b>${m.oppsc || '-'}</b><br/>${m.notes}</div>
+        </div>
+        <button class="del-btn" onclick="delItem('matches', ${i})">Del</button>
+      </div>
+    `).join("") : '<div class="empty-msg">No matches recorded yet.</div>';
+
+    // Perf & MVP Aggregation
+    const mvpMap = {};
+    db.perf.forEach(s => { mvpMap[s.player] = (mvpMap[s.player] || 0) + s.mvp; });
+    document.getElementById("list-perf").innerHTML = db.perf.length ? db.perf.map((s, i) => `
+      <div class="record-item">
+        <div class="rec-main">
+          <div class="rec-title">${s.player} <span class="badge gold">${s.mvp} MVP Pts</span></div>
+          <div class="rec-sub">${s.match} • Bat: ${s.runs}(${s.balls}) SR:${s.sr} • Bowl: ${s.wkts}W (${s.overs}ov) • Catch:${s.catches}</div>
+        </div>
+        <button class="del-btn" onclick="delItem('perf', ${i})">Del</button>
+      </div>
+    `).join("") : '<div class="empty-msg">No player stats recorded yet.</div>';
+
+    // Kit & Injuries
+    document.getElementById("list-kit").innerHTML = db.kit.length ? db.kit.map((k, i) => `
+      <div class="record-item">
+        <div class="rec-main">
+          <div class="rec-title">${k.item} (x${k.qty}) <span class="badge">${k.cond}</span></div>
+          <div class="rec-sub">Issued to: <b>${k.to}</b> • ${k.date}</div>
+        </div>
+        <button class="del-btn" onclick="delItem('kit', ${i})">Del</button>
+      </div>
+    `).join("") : '<div class="empty-msg">No equipment entries yet.</div>';
+
+    document.getElementById("list-inj").innerHTML = db.injuries.length ? db.injuries.map((inj, i) => `
+      <div class="record-item">
+        <div class="rec-main">
+          <div class="rec-title">${inj.player} <span class="badge ${inj.status === 'Fit to Play' ? 'green' : 'red'}">${inj.status}</span></div>
+          <div class="rec-sub">${inj.date} • ${inj.desc}</div>
+        </div>
+        <button class="del-btn" onclick="delItem('injuries', ${i})">Del</button>
+      </div>
+    `).join("") : '<div class="empty-msg">No injury records yet.</div>';
+
+    // Dashboard KPIs
+    const activeCount = db.players.filter(p => p.status === "Active").length;
+    document.getElementById("kpi-players").innerText = `${activeCount} Players`;
+    document.getElementById("kpi-balance").innerText = `Rs. ${bal.toLocaleString()}`;
+    const wonCount = db.matches.filter(m => m.result === "Won").length;
+    document.getElementById("kpi-matches").innerText = `${wonCount} Won / ${db.matches.length}`;
+
+    const sortedMvp = Object.entries(mvpMap).sort((a, b) => b[1] - a[1]);
+    if (sortedMvp.length) {
+      document.getElementById("kpi-mvp").innerText = `${sortedMvp[0][0]} (${sortedMvp[0][1]})`;
+      document.getElementById("dash-mvp-list").innerHTML = sortedMvp.slice(0, 5).map(([name, pts], idx) => `
+        <div class="record-item" style="margin-bottom:6px;">
+          <div class="rec-main"><div class="rec-title">#${idx + 1} ${name}</div></div>
+          <span class="badge gold">${pts} pts</span>
+        </div>
+      `).join("");
+    } else {
+      document.getElementById("kpi-mvp").innerText = "-";
+      document.getElementById("dash-mvp-list").innerHTML = '<div class="empty-msg">No player stats recorded yet.</div>';
+    }
+  }
+
+  // Export all mobile data into a real multi-sheet Excel (.xlsx) workbook!
+  function exportToExcel() {
+    if (typeof XLSX === "undefined") {
+      alert("Excel library requires internet on first load. Exporting JSON backup instead.");
+      return backupJSON();
+    }
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(db.players.length ? db.players : [{ Info: "No Players" }]), "Squad_Roster");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(db.attendance.length ? db.attendance : [{ Info: "No Attendance" }]), "Practice_Attendance");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(db.finance.length ? db.finance : [{ Info: "No Transactions" }]), "Finance_Ledger");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(db.matches.length ? db.matches : [{ Info: "No Matches" }]), "Match_Log");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(db.perf.length ? db.perf : [{ Info: "No Stats" }]), "Player_Performance");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(db.kit.length ? db.kit : [{ Info: "No Kit" }]), "Equipment_Inventory");
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(db.injuries.length ? db.injuries : [{ Info: "No Injuries" }]), "Injury_Log");
+
+    XLSX.writeFile(wb, `Eleven_Brothers_Mobile_Export_${todayStr()}.xlsx`);
+  }
+
+  function backupJSON() {
+    const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `Eleven_Brothers_Backup_${todayStr()}.json`;
+    a.click();
+  }
+
+  function restoreJSON(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      try {
+        const parsed = JSON.parse(evt.target.result);
+        if (parsed.players) {
+          db = parsed;
+          saveDB();
+          alert("Backup restored successfully!");
+        }
+      } catch (err) {
+        alert("Invalid backup file.");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+
+  renderAll();
+</script>
+</body>
+</html>
