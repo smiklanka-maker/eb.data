@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pro Cricket Broadcast & Screen Mirror Studio</title>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="live-dot" id="liveIndicator"></span>
+        <h1>CRICKET BROADCAST STUDIO <span class="badge">PRO</span></h1>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnCaptureScreen" class="btn btn-primary">
+          📱 1. Select Phone Mirror Window
+        </button>
+        <button id="btnPopoutBroadcast" class="btn btn-accent">
+          📺 2. Open Clean Broadcast Window (For OBS / FB / YT / TikTok)
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Left Panel: Screen Capture & Manual Crop Selector -->
+      <section class="panel capture-panel">
+        <div class="panel-header">
+          <h2>Screen Mirror & Crop Area Selector</h2>
+          <div class="aspect-controls">
+            <label>Output Format:</label>
+            <select id="aspectRatioSelect">
+              <option value="16:9">16:9 Landscape (YouTube / Facebook)</option>
+              <option value="9:16">9:16 Vertical (TikTok / Reels / Shorts)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="instructions-banner">
+          <strong>How to use without disturbing other apps:</strong>
+          1. Mirror your phone via USB/Wi-Fi (e.g., <em>scrcpy</em>, <em>AirPlay</em>, or <em>Phone Link</em>) into its own window.
+          2. Click <b>"Select Phone Mirror Window"</b> and pick ONLY that specific app window (so your other apps stay completely private & unaffected).
+          3. Drag on the preview below to crop the exact part of the phone screen you want to stream!
+        </div>
+
+        <div class="crop-workspace" id="cropWorkspace">
+          <video id="sourceVideo" autoplay playsinline muted style="display:none;"></video>
+          <canvas id="cropSelectorCanvas"></canvas>
+          <div class="placeholder-overlay" id="placeholderOverlay">
+            <div class="placeholder-content">
+              <div class="icon">📲</div>
+              <h3>No Screen Window Selected</h3>
+              <p>Click <b>"Select Phone Mirror Window"</b> above to capture your mirrored phone app window.</p>
+              <button id="btnResetCrop" class="btn btn-sm btn-secondary" style="margin-top:10px; display:none;">Reset Crop to Full Screen</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="crop-footer">
+          <span id="cropCoordsInfo">Crop Area: Full Window (100%)</span>
+          <button id="btnResetCropBar" class="btn btn-sm btn-secondary">Reset Crop</button>
+        </div>
+      </section>
+
+      <!-- Right Panel: Live Broadcast Preview & Scoreboard Controller -->
+      <section class="panel control-panel">
+        <!-- Live Composite Preview -->
+        <div class="preview-box">
+          <div class="panel-header">
+            <h2>Live Stream Output Preview</h2>
+            <span class="status-tag" id="streamStatusTag">READY</span>
+          </div>
+          <div class="canvas-wrapper" id="outputCanvasWrapper">
+            <canvas id="broadcastCanvas" width="1280" height="720"></canvas>
+          </div>
+        </div>
+
+        <!-- Scoreboard Controller -->
+        <div class="scoreboard-controls">
+          <div class="panel-header">
+            <h2>Live Cricket Score Controller</h2>
+            <div class="quick-sync-note">Auto-syncs to Broadcast Window</div>
+          </div>
+
+          <!-- Match & Teams Setup -->
+          <div class="control-grid two-col">
+            <div class="form-group">
+              <label>Batting Team</label>
+              <input type="text" id="batTeam" value="SRI LANKA" maxlength="16" />
+            </div>
+            <div class="form-group">
+              <label>Bowling Team</label>
+              <input type="text" id="bowlTeam" value="INDIA" maxlength="16" />
+            </div>
+          </div>
+
+          <div class="control-grid three-col">
+            <div class="form-group">
+              <label>Runs</label>
+              <input type="number" id="runsInput" value="0" min="0" />
+            </div>
+            <div class="form-group">
+              <label>Wickets</label>
+              <input type="number" id="wicketsInput" value="0" min="0" max="10" />
+            </div>
+            <div class="form-group">
+              <label>Overs (e.g. 4.2)</label>
+              <input type="text" id="oversInput" value="0.0" />
+            </div>
+          </div>
+
+          <!-- Quick Scoring Buttons -->
+          <div class="quick-buttons">
+            <button class="btn-score" data-runs="0" data-ball="1">• Dot</button>
+            <button class="btn-score" data-runs="1" data-ball="1">+1</button>
+            <button class="btn-score" data-runs="2" data-ball="1">+2</button>
+            <button class="btn-score" data-runs="3" data-ball="1">+3</button>
+            <button class="btn-score btn-four" data-runs="4" data-ball="1">4 RUNS</button>
+            <button class="btn-score btn-six" data-runs="6" data-ball="1">6 SIX</button>
+            <button class="btn-score btn-wicket" data-wicket="1" data-ball="1">OUT (W)</button>
+            <button class="btn-score btn-extra" data-runs="1" data-ball="0">WD / NB (+1)</button>
+          </div>
+
+          <!-- Batsmen & Bowler Info -->
+          <div class="control-grid two-col">
+            <div class="form-group">
+              <label>Striker Name & Score</label>
+              <input type="text" id="strikerInput" value="P. Nissanka* 24 (18)" />
+            </div>
+            <div class="form-group">
+              <label>Non-Striker Name & Score</label>
+              <input type="text" id="nonStrikerInput" value="K. Mendis 15 (12)" />
+            </div>
+          </div>
+
+          <div class="control-grid two-col">
+            <div class="form-group">
+              <label>Current Bowler</label>
+              <input type="text" id="bowlerInput" value="J. Bumrah 1-14 (2.0)" />
+            </div>
+            <div class="form-group">
+              <label>Match Status / Target Ticker</label>
+              <input type="text" id="tickerInput" value="1st Innings • Live from Colombo" />
+            </div>
+          </div>
+
+          <div class="overlay-toggles">
+            <label class="checkbox-label">
+              <input type="checkbox" id="toggleScorebug" checked />
+              Show TV Scoreboard Overlay
+            </label>
+            <button id="btnUndo" class="btn btn-sm btn-secondary">↩ Undo Last Ball</button>
+            <button id="btnResetScore" class="btn btn-sm btn-danger">Reset Match</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
